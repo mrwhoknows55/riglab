@@ -1,14 +1,45 @@
-FROM python:3.14-alpine
+# syntax=docker/dockerfile:1
 
-# Install uv.
+# ---- builder: resolve and install dependencies into a venv ----
+FROM python:3.14-alpine AS builder
+
+# Install uv (the package manager).
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# Copy the application into the container.
-COPY . /app
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=0
 
-# Install the application dependencies.
 WORKDIR /app
-RUN uv sync --frozen --no-cache
 
-# Run the application.
-CMD [".venv/bin/fastapi", "run", "main.py", "--port", "8080", "--host", "0.0.0.0"]
+# Install dependencies first, in their own layer — cached unless the
+# lockfiles change, so source edits don't trigger a full reinstall.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --frozen --no-install-project --no-dev
+
+# Install the project itself.
+COPY . /app
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
+
+# ---- runtime: minimal image with just the app and its venv ----
+FROM python:3.14-alpine AS runtime
+
+# Run as an unprivileged user.
+RUN addgroup -S app && adduser -S app -G app
+
+WORKDIR /app
+COPY --from=builder --chown=app:app /app /app
+
+# Put the venv on PATH so `fastapi` resolves without the .venv prefix.
+ENV PATH="/app/.venv/bin:$PATH"
+
+USER app
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health').status == 200 else 1)"
+
+CMD ["fastapi", "run", "main.py", "--port", "8080", "--host", "0.0.0.0"]

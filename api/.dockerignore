@@ -1,0 +1,18 @@
+# Virtualenv & Python caches (rebuilt inside the image)
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# VCS & local env
+.git/
+.gitignore
+.env
+.env.*
+
+# Docs / build metadata not needed at runtime
+README.md
+Dockerfile
+.dockerignore
