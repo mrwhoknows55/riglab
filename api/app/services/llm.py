@@ -5,12 +5,17 @@ output. Raises LLMError on any failure — the route turns that into a 502."""
 from __future__ import annotations
 
 import json
+import logging
+import time
 from typing import Any
 
 import httpx
 
 from app.core.config import Settings
 from app.services.catalog import CATEGORIES, Catalog
+
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 REQUEST_TIMEOUT = 30.0
@@ -83,6 +88,7 @@ async def pick_parts(prompt: str, budget: str | None, catalog: Catalog, settings
         },
     }
 
+    start = time.perf_counter()
     try:
         async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
             response = await client.post(
@@ -92,9 +98,16 @@ async def pick_parts(prompt: str, budget: str | None, catalog: Catalog, settings
             )
             response.raise_for_status()
     except httpx.HTTPError as exc:
+        elapsed = time.perf_counter() - start
+        logger.info("OpenRouter request failed after %.2fs: %s", elapsed, exc)
         raise LLMError(f"OpenRouter request failed: {exc}") from exc
 
+    elapsed = time.perf_counter() - start
     body = response.json()
+    logger.info(
+        "OpenRouter request took %.2fs (model=%s, usage=%s, id=%s)",
+        elapsed, body.get("model"), body.get("usage"), body.get("id"),
+    )
     try:
         content = body["choices"][0]["message"]["content"]
         picks: dict[str, Any] = json.loads(content)
