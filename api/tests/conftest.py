@@ -5,3 +5,10 @@ import os
 
 os.environ.setdefault("RIGLAB_OPENROUTER_API_KEY", "test-key")
 os.environ.setdefault("RIGLAB_OPENROUTER_MODEL", "test-model")
+
+import pytest
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
