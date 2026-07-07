@@ -1,6 +1,7 @@
-// Talks to the FastAPI backend (see ../api). For this MVP the /generate
-// endpoint may not exist yet, so we always resolve to a friendly "coming soon"
-// result — whether the request succeeds, fails, or the backend is offline.
+// Talks to the FastAPI backend (see ../api). generateBuild() always
+// resolves — on a real, valid /generate response it returns a "ready"
+// result; on any error, non-OK response, or malformed body it falls back
+// to a friendly local "coming soon" stub. Never throws.
 
 export const API_BASE = "http://localhost:8000";
 
@@ -9,13 +10,35 @@ export interface GenerateRequest {
   budget?: string;
 }
 
-export interface BuildResult {
+export interface Part {
+  category: string;
+  name: string;
+  price: number;
+  specs: Record<string, string | number>;
+}
+
+export interface Swap {
+  category: string;
+  reason: string;
+}
+
+export interface RealBuildResult {
+  status: "ready";
+  summary: string;
+  totalPrice: number;
+  parts: Part[];
+  swaps: Swap[];
+}
+
+export interface StubBuildResult {
   status: "coming_soon";
   message: string;
   received: GenerateRequest;
   queuePosition: number;
   eta: string;
 }
+
+export type BuildResult = RealBuildResult | StubBuildResult;
 
 const FLAVOR = [
   "Spec received. Our silicon oracle is still warming up its fans.",
@@ -24,7 +47,7 @@ const FLAVOR = [
   "Benchmark goblins are crunching your numbers as we speak.",
 ];
 
-function localResult(req: GenerateRequest): BuildResult {
+function localResult(req: GenerateRequest): StubBuildResult {
   return {
     status: "coming_soon",
     message: FLAVOR[Math.floor(Math.random() * FLAVOR.length)]!,
@@ -32,6 +55,16 @@ function localResult(req: GenerateRequest): BuildResult {
     queuePosition: 42 + Math.floor(Math.random() * 1295),
     eta: "soon™",
   };
+}
+
+function isRealResponse(data: any): boolean {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    typeof data.summary === "string" &&
+    typeof data.total_price === "number" &&
+    Array.isArray(data.parts)
+  );
 }
 
 export async function generateBuild(req: GenerateRequest): Promise<BuildResult> {
@@ -43,16 +76,17 @@ export async function generateBuild(req: GenerateRequest): Promise<BuildResult> 
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    // Normalize whatever the backend returns into BuildResult shape.
+    if (!isRealResponse(data)) throw new Error("Malformed /generate response");
     return {
-      status: "coming_soon",
-      message: data.message ?? localResult(req).message,
-      received: data.received ?? req,
-      queuePosition: data.queue_position ?? localResult(req).queuePosition,
-      eta: data.eta ?? "soon™",
+      status: "ready",
+      summary: data.summary,
+      totalPrice: data.total_price,
+      parts: data.parts,
+      swaps: data.swaps ?? [],
     };
   } catch {
-    // Backend not wired up yet — keep the experience alive client-side.
+    // Backend not wired up, offline, or returned something unusable —
+    // keep the experience alive client-side.
     return localResult(req);
   }
 }
