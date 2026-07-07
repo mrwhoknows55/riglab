@@ -11,3 +11,6 @@ wheels/
 
 # Environment secrets
 .env
+
+# Generation logs (runtime output, not source)
+api/data/
