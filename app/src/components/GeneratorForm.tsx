@@ -87,10 +87,39 @@ export function GeneratorForm() {
         </div>
       )}
 
-      {status === "done" && result && (
+      {status === "done" && result && result.status === "ready" && (
         <div class="result-card">
           <div class="result-head">
-            <span class="result-badge">{result.status.replace("_", " ")}</span>
+            <span class="result-badge">ready</span>
+            <span class="mono dim">${result.totalPrice.toFixed(2)}</span>
+          </div>
+          <p class="result-msg">{result.summary}</p>
+          <dl class="result-meta">
+            {result.parts.map((part) => (
+              <div key={part.category}>
+                <dt>{part.category}</dt>
+                <dd>
+                  {part.name} <span class="accent">${part.price.toFixed(2)}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {result.swaps.length > 0 && (
+            <ul class="result-swaps">
+              {result.swaps.map((swap) => (
+                <li key={swap.category} class="mono dim">
+                  {swap.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {status === "done" && result && result.status === "coming_soon" && (
+        <div class="result-card">
+          <div class="result-head">
+            <span class="result-badge">coming soon</span>
             <span class="mono dim">eta: {result.eta}</span>
           </div>
           <p class="result-msg">{result.message}</p>
