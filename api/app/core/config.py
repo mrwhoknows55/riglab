@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     # Origins allowed to call the API from a browser.
     cors_origins: list[str] = ["*"]
 
+    # OpenRouter (LLM provider for /generate). No defaults: the model choice
+    # is a deployment decision, not something baked into application logic.
+    openrouter_api_key: str
+    openrouter_model: str
+
 
 @lru_cache
 def get_settings() -> Settings:
