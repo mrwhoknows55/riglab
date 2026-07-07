@@ -12,3 +12,13 @@ import pytest
 @pytest.fixture
 def anyio_backend() -> str:
     return "asyncio"
+
+
+from fastapi.testclient import TestClient
+
+from main import app as fastapi_app
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(fastapi_app)
