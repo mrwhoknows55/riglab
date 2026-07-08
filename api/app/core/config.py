@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     # Origins allowed to call the API from a browser.
     cors_origins: list[str] = ["*"]
 
+    # Regex match for allowed origins, in addition to cors_origins — covers
+    # wildcard subdomains (e.g. https://riglab.avadhut.dev, preview deploys)
+    # that an exact-match list can't express.
+    cors_origin_regex: str | None = r"^https://([a-zA-Z0-9-]+\.)?avadhut\.dev$"
+
     # OpenRouter (LLM provider for /generate). No defaults: the model choice
     # is a deployment decision, not something baked into application logic.
     openrouter_api_key: str
