@@ -34,7 +34,12 @@ WORKDIR /app
 COPY --from=builder --chown=app:app /app /app
 
 # Put the venv on PATH so `fastapi` resolves without the .venv prefix.
-ENV PATH="/app/.venv/bin:$PATH"
+# PYTHONUNBUFFERED so log lines stream immediately instead of being
+# buffered until the process exits — buffered logs vanish on a crash.
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    WEB_CONCURRENCY=2
 
 USER app
 EXPOSE 8080
@@ -42,4 +47,7 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health').status == 200 else 1)"
 
-CMD ["fastapi", "run", "main.py", "--port", "8080", "--host", "0.0.0.0"]
+# `fastapi run` is FastAPI's own production entrypoint (no reload, no
+# dev-only tooling) — it just wraps uvicorn. --workers scales across
+# cores; shell form so $WEB_CONCURRENCY is overridable at `docker run`.
+CMD fastapi run main.py --port 8080 --host 0.0.0.0 --workers "$WEB_CONCURRENCY"

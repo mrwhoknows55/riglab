@@ -12,6 +12,12 @@ __pycache__/
 .env
 .env.*
 
+# Runtime output — never bake local logs into the image
+data/
+
+# Test suite — not needed in the production image
+tests/
+
 # Docs / build metadata not needed at runtime
 README.md
 Dockerfile
