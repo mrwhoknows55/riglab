@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "dev": "bun ./index.html",
-    "build": "bun build ./index.html --outdir=dist --minify"
+    "build": "bun --env-file=.env.production build ./index.html --outdir=dist --minify --env 'PUBLIC_*'"
   },
   "type": "module",
   "devDependencies": {

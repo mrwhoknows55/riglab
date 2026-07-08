@@ -53,8 +53,11 @@ Readiness probes use a registry: `register_readiness_check(name, async_fn)` in `
 
 `src/api.ts` owns all backend communication. Note the deliberate MVP behavior: `generateBuild()` always resolves to a client-side "coming soon" `BuildResult` — if the `/generate` endpoint is missing, errors, or the backend is offline, it falls back to a local result rather than throwing. Keep that graceful-degradation contract when extending it.
 
+`API_BASE` in `src/api.ts` reads `process.env.PUBLIC_API_BASE_URL`, falling back to `http://localhost:8000`. It's only ever inlined by `bun run build`, which runs `bun --env-file=.env.production build ... --env 'PUBLIC_*'` — the `bun dev` HTML-entry server can't inline env vars at all, so dev always uses the localhost fallback. `.env.local` and `.env.production` are committed (public URLs only, no secrets). See `app/README.md` for the full local/prod env setup and how to publish `dist/`.
+
 ## Gotchas
 
 - The frontend dev server is fixed at port **3000** and ignores `--port` when given an HTML entry directly. To pin a port or proxy `/api`, replace the `dev` script with a `Bun.serve({ routes, port })` script.
+- Bun's HTML-entry dev server (`bun ./index.html`) cannot inline env vars into the client bundle — only `bun build` (used by `bun run build`) supports `--env`. Don't expect `PUBLIC_API_BASE_URL` (or any other env var) to reach `src/` code under `bun dev`.
 - Cross-origin frontend→backend calls rely on CORS being enabled on the FastAPI side (`RIGLAB_CORS_ORIGINS`, default `["*"]`).
 - Backend requires Python ≥ **3.14**.

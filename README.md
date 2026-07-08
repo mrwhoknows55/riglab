@@ -33,3 +33,24 @@ bun dev
 The frontend calls the backend at `http://localhost:8000`. See
 [`api/README.md`](./api/README.md) and [`app/README.md`](./app/README.md) for
 per-service details.
+
+## Deploying to production
+
+- **Backend** — build and run the Docker image (see
+  [`api/README.md`](./api/README.md#docker)):
+  ```bash
+  cd api
+  docker build -t riglab-api .
+  docker run -p 8080:8080 riglab-api
+  ```
+  Set `RIGLAB_CORS_ORIGINS` to the frontend's production origin.
+- **Frontend** — point it at the deployed backend by editing
+  `app/.env.production`'s `PUBLIC_API_BASE_URL`, then build a static bundle
+  (see [`app/README.md`](./app/README.md#production-build)):
+  ```bash
+  cd app
+  bun run build
+  ```
+  Publish the resulting `dist/` to any static host (Nginx, Caddy, S3+CDN,
+  Vercel/Netlify static hosting, etc.) — it's a plain static site, no
+  server-side rendering involved.

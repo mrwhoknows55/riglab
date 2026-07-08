@@ -3,7 +3,11 @@
 // result; on any error, non-OK response, or malformed body it falls back
 // to a friendly local "coming soon" stub. Never throws.
 
-export const API_BASE = "http://localhost:8000";
+// PUBLIC_API_BASE_URL is inlined at build time by `bun build --env 'PUBLIC_*'`
+// (see package.json's `build` script). Bun's HTML-entry dev server (`bun
+// ./index.html`) doesn't support env inlining at all, so `process.env.*` is
+// always undefined in `bun dev` and this falls back to localhost.
+export const API_BASE = process.env.PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
 export interface GenerateRequest {
   prompt: string;
