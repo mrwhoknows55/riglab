@@ -33,6 +33,14 @@ RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
 COPY --from=builder --chown=app:app /app /app
 
+# The app appends generation logs to /app/data at runtime. Create it now,
+# owned by the unprivileged user — mkdir at runtime would fail since `app`
+# can't write to /app itself. Declared as a VOLUME so the CSV survives
+# container recreation when a named volume is mounted (see README); without
+# a mount it's ephemeral, which is fine — logging is best-effort.
+RUN mkdir -p /app/data && chown app:app /app/data
+VOLUME ["/app/data"]
+
 # Put the venv on PATH so `fastapi` resolves without the .venv prefix.
 # PYTHONUNBUFFERED so log lines stream immediately instead of being
 # buffered until the process exits — buffered logs vanish on a crash.

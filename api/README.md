@@ -73,4 +73,7 @@ register_readiness_check("db", check_database)
 ```bash
 docker build -t riglab-api .
 docker run -p 8080:8080 riglab-api   # serves on http://127.0.0.1:8080
+
+# Persist generation logs across container recreation with a named volume:
+docker run -p 8080:8080 -v riglab-data:/app/data riglab-api
 ```

@@ -41,7 +41,7 @@ per-service details.
   ```bash
   cd api
   docker build -t riglab-api .
-  docker run -p 8080:8080 riglab-api
+  docker run -p 8080:8080 -v riglab-data:/app/data riglab-api
   ```
   Set `RIGLAB_CORS_ORIGINS` to the frontend's production origin.
 - **Frontend** — point it at the deployed backend by editing
