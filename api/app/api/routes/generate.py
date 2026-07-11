@@ -7,7 +7,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.core.auth import ApiKey
 from app.core.config import Settings, get_settings
+from app.core.ratelimit import enforce_rate_limit
 from app.services.catalog import Part, load_catalog
 from app.services.compatibility import validate_and_fix
 from app.services.generation_log import log_generation
@@ -58,7 +60,11 @@ def _specs(part: Part) -> dict[str, Any]:
 
 
 @router.post("/generate", response_model=GenerateResponse)
-async def generate(req: GenerateRequest, settings: Settings = Depends(get_settings)) -> GenerateResponse:
+async def generate(
+    req: GenerateRequest,
+    settings: Settings = Depends(get_settings),
+    _api_key: ApiKey | None = Depends(enforce_rate_limit),
+) -> GenerateResponse:
     try:
         picked = await pick_parts(req.prompt, req.budget, _catalog, settings)
         summary = picked["summary"]

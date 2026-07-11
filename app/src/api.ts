@@ -9,6 +9,11 @@
 // always undefined in `bun dev` and this falls back to localhost.
 export const API_BASE = process.env.PUBLIC_API_BASE_URL ?? "http://localhost:8000";
 
+// Public, rate-limited API key sent as `x-api-key`. Like API_BASE it's only
+// inlined by `bun run build`; under `bun dev` it's undefined, so dev calls go
+// unauthenticated and (with a keyed backend) degrade to the local stub below.
+export const API_KEY = process.env.PUBLIC_API_KEY ?? "";
+
 export interface GenerateRequest {
   prompt: string;
   budget?: string;
@@ -75,7 +80,10 @@ export async function generateBuild(req: GenerateRequest): Promise<BuildResult> 
   try {
     const res = await fetch(`${API_BASE}/generate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(API_KEY ? { "x-api-key": API_KEY } : {}),
+      },
       body: JSON.stringify(req),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

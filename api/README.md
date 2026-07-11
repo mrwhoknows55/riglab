@@ -40,6 +40,30 @@ prefix — see `app/core/config.py`.
 | `RIGLAB_VERSION`      | `0.1.0`       | Reported version.                    |
 | `RIGLAB_ENVIRONMENT`  | `dev`         | Deployment environment.              |
 | `RIGLAB_CORS_ORIGINS` | `["*"]`       | Allowed CORS origins (JSON list).    |
+| `RIGLAB_API_KEYS`     | `""`          | Valid `x-api-key` values (comma-separated), rate-limited. |
+| `RIGLAB_MASTER_API_KEYS` | `""`       | Valid keys that also bypass rate limits (comma-separated). |
+| `RIGLAB_RATE_LIMIT_REQUESTS` | `10`   | Max `/generate` requests per window, per (key + IP). |
+| `RIGLAB_RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate-limit window length in seconds. |
+
+### Auth & rate limiting
+
+`POST /generate` requires an API key in the `x-api-key` header once any keys are
+configured. Keys in `RIGLAB_API_KEYS` are throttled (default 10/min per key+IP);
+keys in `RIGLAB_MASTER_API_KEYS` are additionally exempt from the limit. **With
+both empty, auth and rate limiting are off** (open mode) for zero-config dev and
+tests. Health endpoints are always open.
+
+```bash
+# blocked without a key:
+curl -X POST localhost:8000/generate -d '{"prompt":"..."}'   # 401
+# allowed (and rate-limited) with a key:
+curl -X POST localhost:8000/generate -H 'x-api-key: <key>' -d '{"prompt":"..."}'
+```
+
+Note: CORS restricts *browsers*, not `curl` (which can spoof `Origin`). The API
+key is the real gate. Because the frontend is a static SPA, its key ships in the
+bundle and is therefore public — this deters casual/bot abuse and caps cost, but
+is not a true secret. Keep the master key out of the frontend.
 
 ## Project structure
 

@@ -6,6 +6,12 @@ import os
 os.environ.setdefault("RIGLAB_OPENROUTER_API_KEY", "test-key")
 os.environ.setdefault("RIGLAB_OPENROUTER_MODEL", "test-model")
 
+# Neutralize any real API keys in a local .env so the default test app runs in
+# open mode (auth + rate limiting off). Tests that exercise auth/rate limiting
+# opt in explicitly by overriding get_settings (see test_auth / test_ratelimit).
+os.environ.setdefault("RIGLAB_API_KEYS", "")
+os.environ.setdefault("RIGLAB_MASTER_API_KEYS", "")
+
 import pytest
 
 
